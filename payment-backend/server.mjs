@@ -318,7 +318,9 @@ function resultPage(order, note) {
 export async function handleRequest(req, res) {
   try {
     const url = new URL(req.url, 'http://localhost');
-    const p = url.pathname;
+    // Vercel 的 rewrite 会把请求 URL 改写成目标路径（如 /api/index.mjs），原始路径由
+    // vercel.json 放在 __p 查询参数里传进来；本地直跑时没有 __p，直接用 pathname。
+    const p = url.searchParams.get('__p') || url.pathname;
 
     if (req.method === 'GET' && p === '/api/health') {
       const w = watchaConfig();
