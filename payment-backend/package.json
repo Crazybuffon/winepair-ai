@@ -1,0 +1,1 @@
+{"description":"WinePair AI 支付宝 AI Pay（Vibe Pay · AI 网页应用收款）后端：alipay.trade.page.pay 下单、查单、退款、异步通知验签。零依赖。","engines":{"node":">=18"},"name":"winepair-pay-backend","private":true,"scripts":{"start":"node server.mjs","test":"node test/selftest.mjs"},"type":"module","version":"1.0.0"}

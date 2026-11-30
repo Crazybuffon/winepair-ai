@@ -1,0 +1,6 @@
+.alipay-sandbox.json
+.alipay-sandbox.*
+.env
+/.alipay-sandbox.json
+/.alipay-sandbox.*
+.watcha-sandbox.json
