@@ -170,7 +170,7 @@ footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var
 // 代理未部署或未配置时自动退回演示模式，不影响原型使用。
 // user_id：本产品无登录系统，用本机 localStorage 持久化的匿名 UUID（wp_uid）作稳定主键，
 // 不用手机号/邮箱；设备级身份，换设备需重新购买——正式上线前如加登录系统再升级为账号 ID。
-const WATCHA_BACKEND_DEFAULT = ''; // 部署后填入后端域名，例如 https://winepair-pay.vercel.app
+const WATCHA_BACKEND_DEFAULT = 'https://winepair-ai-duzh.vercel.app';
 function watchaBackend(){ return (window.WATCHA_BACKEND_URL || localStorage.getItem('wp_backend') || WATCHA_BACKEND_DEFAULT || '').replace(/\/$/,''); }
 function wpUid(){ let u=localStorage.getItem('wp_uid'); if(!u){ u=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'wp-'+Date.now()+'-'+Math.random().toString(36).slice(2); localStorage.setItem('wp_uid',u);} return u; }
 let watchaMode='demo'; // demo | watcha
