@@ -512,3 +512,8 @@ if (process.env.VERCEL !== '1') {
     console.log(`WinePair Pay backend listening on :${port}${info}`);
   });
 }
+
+// Vercel 把根目录的 server.mjs 当作函数入口加载，要求默认导出为函数或服务；
+// 缺少默认导出时每次调用都报 "Invalid export ... The default export must be a function or server"。
+// （api/index.mjs 同样复用 handleRequest；两者均可作为入口。）
+export default handleRequest;
