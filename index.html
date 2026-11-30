@@ -114,7 +114,8 @@ footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var
 
   <!-- 3. 付费 -->
   <div class="card" id="pay">
-    <h2>③ 付费解锁 <small>· Alipay AI Pay · Vibe Pay</small></h2>
+    <h2>③ 付费解锁 <small>· Alipay AI Pay · Vibe Pay · 爱猹收</small></h2>
+    <p class="muted">支付状态：<b id="payMode">演示模式（未接通真实支付）</b> · 已购剩余：<b id="paidBalance">—</b></p>
     <div class="price" id="priceBox">
       <div class="on" data-id="single" data-price="9.9" data-name="单次完整酒评"><b>¥9.9</b><br>单次完整酒评<br><small>WSET 式外观 / 香气 / 口感 / 品质 / 适饮期</small></div>
       <div data-id="dinner" data-price="19.9" data-name="7 道晚宴配餐方案"><b>¥19.9</b><br>7 道晚宴方案<br><small>前菜到甜点全套 + 购买清单 PDF</small></div>
@@ -138,7 +139,7 @@ footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var
     <h2>提交与接入状态（诚实版）</h2>
     <ul class="steps">
       <li>✅ 原型已完成：配餐引擎、14 款酒库、12 道菜逻辑、免费额度、付费产品、订单记录（本地）</li>
-      <li>⚠️ 支付未接通真实 Alipay：需作者用支付宝登录报名 + 在 Alipay AI Pay 签约 Vibe Pay 后，按 <code>PAYMENT-INTEGRATION.md</code> 接入</li>
+      <li>⚠️ 支付未接通真实收款：已改走爱猹收（智能收款套件即刻收）接入，代码已就绪，见 <code>WATCHA-INTEGRATION.md</code>；待作者在 watchapay.com 注册并创建 Agent 凭证、部署后端代理、完成支付宝签约后开通</li>
       <li>⚠️ 报名未完成：报名截止 <b>2026-12-01 23:59:59</b>，需作者本人支付宝登录报名，本代理不能代登录 / 代提交</li>
       <li>⚠️ 新加坡身份 / 实名 / ICP 备案资格尚未在官方细则中核实：细则页（render.alipay.com）本次抓取失败，见 <code>RULES-NOTES.md</code>，需作者登录后在报名页核对</li>
       <li>作品提交截止：<b>2026-12-09 23:59:59</b>，需提交本原型链接 + 演示视频 + 接入说明</li>
@@ -152,16 +153,62 @@ footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var
 <div class="modal" id="payModal"><div class="box">
   <h2 style="margin-top:0">支付宝支付 · <span id="modalProduct">单次完整酒评</span></h2>
   <p>金额：<b id="modalAmt" style="color:var(--wine);font-size:22px">¥9.9</b>（人民币）</p>
+  <div id="watchaPayBox"></div>
   <div class="qr">Alipay AI Pay<br>Vibe Pay<br>收款码占位<br><small style="font-weight:400">真实签约后<br>替换为真实收款码 / JSAPI</small></div>
-  <div class="notice"><b>当前状态：演示模式，未接通真实支付。</b><br>真实接入路径：Alipay AI Pay → Vibe Pay（AI 应用收款）→ 智能收银台 / 电脑网站支付，个人账号可申请（以登录后签约页为准），费率以签约页为准（公开资料为 0.6%–1% + 即刻收 0.4%，按量付费个人开发者 2026-12-31 前 0 费率——均为第三方整理，需以签约页为准）。<br>网站域名需 ICP 备案，备案主体与签约账号主体一致——这是新加坡参赛的最大不确定项，需报名时核对。</div>
+  <div class="notice" id="demoNotice"><b>当前状态：演示模式，未接通真实支付。</b><br>真实接入路径：Alipay AI Pay → Vibe Pay（AI 应用收款）→ 智能收银台 / 电脑网站支付，个人账号可申请（以登录后签约页为准），费率以签约页为准（公开资料为 0.6%–1% + 即刻收 0.4%，按量付费个人开发者 2026-12-31 前 0 费率——均为第三方整理，需以签约页为准）。<br>网站域名需 ICP 备案，备案主体与签约账号主体一致——这是新加坡参赛的最大不确定项，需报名时核对。</div>
   <div style="height:12px"></div>
-  <button class="btn" onclick="simulatePay()">▶ 模拟支付成功（演示，不扣钱）</button>
+  <button class="btn" id="demoPayBtn" onclick="simulatePay()">▶ 模拟支付成功（演示，不扣钱）</button>
   <div style="height:8px"></div>
   <button class="btn ghost" onclick="closePay()">取消</button>
   <p class="muted">模拟支付仅在本地解锁内容、记一条演示订单，不会向支付宝发任何请求，不构成真实交易。</p>
 </div></div>
 
 <script>
+// ---------- 爱猹收（Watcha Pay · 智能收款套件即刻收）接入 ----------
+// 方案：一个额度权益「品鉴次数包」（quota / count），三档 1 次 ¥9.9 / 7 次 ¥19.9 / 30 次 ¥29.9。
+// 前端不持有任何密钥：access / consume 经后端代理（/api/watcha/*）转发到 pay.watcha.cn。
+// 代理未部署或未配置时自动退回演示模式，不影响原型使用。
+// user_id：本产品无登录系统，用本机 localStorage 持久化的匿名 UUID（wp_uid）作稳定主键，
+// 不用手机号/邮箱；设备级身份，换设备需重新购买——正式上线前如加登录系统再升级为账号 ID。
+const WATCHA_BACKEND_DEFAULT = ''; // 部署后填入后端域名，例如 https://winepair-pay.vercel.app
+function watchaBackend(){ return (window.WATCHA_BACKEND_URL || localStorage.getItem('wp_backend') || WATCHA_BACKEND_DEFAULT || '').replace(/\/$/,''); }
+function wpUid(){ let u=localStorage.getItem('wp_uid'); if(!u){ u=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'wp-'+Date.now()+'-'+Math.random().toString(36).slice(2); localStorage.setItem('wp_uid',u);} return u; }
+let watchaMode='demo'; // demo | watcha
+let paidBalance=null;   // 服务端已购剩余额度（次），null=未知
+let watchaAccessCache=null; // {at, data}
+async function watchaProbe(){
+  const b=watchaBackend(); if(!b) return false;
+  try{ const r=await fetch(b+'/api/watcha/status'); const j=await r.json();
+    watchaMode=(j&&j.configured)?'watcha':'demo'; return watchaMode==='watcha';
+  }catch{ watchaMode='demo'; return false; }
+}
+async function watchaAccess(force){
+  const b=watchaBackend(); if(!b||watchaMode!=='watcha') return null;
+  if(!force&&watchaAccessCache&&Date.now()-watchaAccessCache.at<60000) return watchaAccessCache.data;
+  try{
+    const r=await fetch(b+'/api/watcha/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:wpUid()})});
+    const j=await r.json();
+    if(r.ok){ watchaAccessCache={at:Date.now(),data:j}; if(j.entitlement&&typeof j.entitlement.remaining==='number'){ paidBalance=j.entitlement.remaining; refreshPaidUI(); } }
+    return j;
+  }catch(e){ return null; }
+}
+async function watchaConsume(amount){
+  const b=watchaBackend(); if(!b||watchaMode!=='watcha') return null;
+  const key='c-'+wpUid()+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  try{
+    const r=await fetch(b+'/api/watcha/consume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:wpUid(),amount:amount||1,idempotency_key:key})});
+    const j=await r.json();
+    if(r.ok&&j&&j.entitlement&&typeof j.entitlement.remaining==='number'){ paidBalance=j.entitlement.remaining; watchaAccessCache=null; refreshPaidUI(); }
+    return {status:r.status, data:j};
+  }catch(e){ return {status:0, data:null}; }
+}
+function refreshPaidUI(){
+  const el=document.getElementById('paidBalance');
+  if(el) el.textContent=(paidBalance===null)?'—':paidBalance+' 次';
+  const st=document.getElementById('payMode');
+  if(st) st.textContent=watchaMode==='watcha'?'已接通爱猹收（真实支付）':'演示模式（未接通真实支付）';
+}
+
 const WINES=[
 {n:"香槟 Champagne",t:"起泡 · 白",price:"¥350–800",body:"轻–中",acid:"高",tannin:"低",sweet:"干",note:"青苹果、柠檬、烤面包、杏仁",pair:"几乎百搭：炸物、点心、寿司、白切鸡",full:"外观：浅金黄，气泡细密持久。香气：青苹果、柠檬皮、酵母烤面包。口感：高酸、清爽、慕斯细腻，余味干净。品质：好年份香槟复杂度更高。适饮期：无年份 3–5 年，有年份 8–15 年。"},
 {n:"夏布利 Chablis",t:"干白",price:"¥180–450",body:"轻–中",acid:"高",tannin:"低",sweet:"干",note:"柠檬、青苹果、牡蛎壳、矿物感",pair:"清蒸鱼、生蚝、寿司、粤式点心",full:"外观：浅柠檬黄。香气：柑橘、青苹果、淡淡矿物与海水气息。口感：高酸、酒体轻、矿物感突出。品质：村庄级清爽，一级园更集中。适饮期：2–5 年。"},
@@ -183,14 +230,33 @@ let pref="any";
 document.querySelectorAll("#prefChips .chip").forEach(c=>c.onclick=()=>{document.querySelectorAll("#prefChips .chip").forEach(x=>x.classList.remove("on"));c.classList.add("on");pref=c.dataset.v});
 function freeLeft(){return Math.max(0,3-(parseInt(localStorage.getItem("wp_used")||"0")))}
 function refreshFree(){document.getElementById("freeLeft").textContent=freeLeft();document.getElementById("usedCount").textContent=localStorage.getItem("wp_used")||"0"}
-function unlocked(){return localStorage.getItem("wp_paid")==="1"||parseInt(localStorage.getItem("wp_credits")||"0")>0}
+function unlocked(){return localStorage.getItem("wp_paid")==="1"||parseInt(localStorage.getItem("wp_credits")||"0")>0||(paidBalance!==null&&paidBalance>0)}
 function findWine(name){return WINES.find(w=>w.n.includes(name.replace("摩泽尔雷士令","摩泽尔雷司令")))||WINES.find(w=>name.includes(w.n.slice(0,2)))}
-function generatePairing(){
+async function generatePairing(){
   const d=document.getElementById("dish").value, b=parseInt(document.getElementById("budget").value);
   const have=document.getElementById("haveWine").value.trim();
-  if(freeLeft()<=0 && !unlocked()){document.getElementById("pairingOut").innerHTML='<div class="lock"><b>免费次数已用完</b><p>今天 3 次免费已用完。¥9.9 解锁单次完整方案，或 ¥29.9 买 30 次包。</p><button class="btn gold" onclick="openPay()">去解锁</button></div>';return}
-  if(!unlocked()) localStorage.setItem("wp_used",(parseInt(localStorage.getItem("wp_used")||"0")+1));
-  refreshFree();
+  const out=document.getElementById("pairingOut");
+  // 扣费顺序：免费 3 次/天 → 本地演示额度 → 服务端已购额度（每次生成扣 1 次）
+  if(freeLeft()>0){
+    localStorage.setItem("wp_used",(parseInt(localStorage.getItem("wp_used")||"0")+1));
+  } else if(parseInt(localStorage.getItem("wp_credits")||"0")>0){
+    localStorage.setItem("wp_credits",parseInt(localStorage.getItem("wp_credits"))-1);
+  } else if(localStorage.getItem("wp_paid")==="1"){
+    // 演示解锁（旧逻辑），不扣费
+  } else if(watchaMode==='watcha'){
+    const acc=await watchaAccess(true);
+    if(!acc){ out.innerHTML='<div class="lock"><b>暂时无法确认购买状态</b><p>支付服务连接失败，请稍后重试；免费次数明天恢复。</p></div>'; return; }
+    const rem=acc.entitlement&&typeof acc.entitlement.remaining==='number'?acc.entitlement.remaining:0;
+    if(acc.access==='granted'&&rem>0){
+      const c=await watchaConsume(1);
+      if(!c||c.status!==200){ out.innerHTML='<div class="lock"><b>扣费失败，未生成方案</b><p>本次未扣减额度（'+(c&&c.data&&c.data.error?String(c.data.error.message||c.data.error.code||c.data.error):'网络异常')+'）。请重试。</p></div>'; return; }
+    } else {
+      out.innerHTML='<div class="lock"><b>免费次数已用完</b><p>今天 3 次免费已用完，已购额度为 '+rem+' 次。¥9.9 买 1 次，¥19.9 买 7 次，¥29.9 买 30 次。</p><button class="btn gold" onclick="openPay()">去购买</button></div>'; return;
+    }
+  } else {
+    out.innerHTML='<div class="lock"><b>免费次数已用完</b><p>今天 3 次免费已用完。¥9.9 解锁单次完整方案，或 ¥29.9 买 30 次包。</p><button class="btn gold" onclick="openPay()">去解锁</button></div>'; return;
+  }
+  refreshFree(); refreshPaidUI();
   const info=DISHES[d]; let list=info.rec.map(findWine).filter(Boolean);
   if(pref==="red") list=list.filter(w=>w.t.includes("红")); if(pref==="white") list=list.filter(w=>w.t.includes("白")); if(pref==="spark") list=list.filter(w=>w.t.includes("起泡")); if(pref==="sweet") list=list.filter(w=>w.sweet.includes("甜")||w.sweet.includes("微甜"));
   if(!list.length) list=info.rec.map(findWine).filter(Boolean);
@@ -211,7 +277,42 @@ function showWine(i){
 }
 let selected={id:"single",price:"9.9",name:"单次完整酒评"};
 document.querySelectorAll("#priceBox div").forEach(d=>d.onclick=()=>{document.querySelectorAll("#priceBox div").forEach(x=>x.classList.remove("on"));d.classList.add("on");selected={id:d.dataset.id,price:d.dataset.price,name:d.dataset.name};document.getElementById("payAmt").textContent="¥"+selected.price});
-function openPay(){document.getElementById("modalProduct").textContent=selected.name;document.getElementById("modalAmt").textContent="¥"+selected.price;document.getElementById("payModal").classList.add("open")}
+async function openPay(){
+  document.getElementById("modalProduct").textContent=selected.name;
+  document.getElementById("modalAmt").textContent="¥"+selected.price;
+  const box=document.getElementById("watchaPayBox");
+  const demoBtn=document.getElementById("demoPayBtn");
+  const demoNotice=document.getElementById("demoNotice");
+  const qrBox=document.querySelector("#payModal .qr");
+  if(watchaMode==='watcha'){
+    if(demoBtn) demoBtn.style.display='none';
+    if(demoNotice) demoNotice.style.display='none';
+    if(qrBox) qrBox.style.display='none';
+    if(box) box.innerHTML='<p class="muted">正在获取支付入口…</p>';
+    document.getElementById("payModal").classList.add("open");
+    const acc=await watchaAccess(true);
+    if(!acc||!acc.purchase||!acc.purchase.url){
+      if(box) box.innerHTML='<div class="notice"><b>暂无法获取支付入口。</b><br>请稍后重试，或检查商品是否已上架。</div>';
+      return;
+    }
+    if(box) box.innerHTML='<div class="qr">'+(acc.purchase.qr_code_url?'<img src="'+acc.purchase.qr_code_url+'" alt="支付宝支付码" style="width:160px;height:160px">':'请用支付宝扫码支付')+'</div><p style="text-align:center"><a href="'+acc.purchase.url+'" target="_blank" rel="noopener">在支付宝中打开支付 →</a></p><p class="muted" style="text-align:center">付款后点下面按钮重新检查，确认到账后自动解锁。</p><div style="height:8px"></div><button class="btn gold" onclick="recheckWatcha()">我已付款，重新检查</button>';
+    return;
+  }
+  if(demoBtn) demoBtn.style.display='';
+  if(demoNotice) demoNotice.style.display='';
+  if(qrBox) qrBox.style.display='';
+  if(box) box.innerHTML='';
+  document.getElementById("payModal").classList.add("open");
+}
+async function recheckWatcha(){
+  const acc=await watchaAccess(true);
+  if(acc&&acc.access==='granted'){
+    closePay();
+    document.getElementById("pairingOut").innerHTML='<div class="result"><b>✅ 支付已确认</b><p>已购剩余额度：'+(acc.entitlement&&typeof acc.entitlement.remaining==='number'?acc.entitlement.remaining+' 次':'—')+'。现在可以生成配餐方案，每次扣 1 次。</p></div>';
+  } else {
+    alert('尚未确认到付款：请确认已在支付宝完成支付，稍等片刻后再点一次。');
+  }
+}
 function closePay(){document.getElementById("payModal").classList.remove("open")}
 function simulatePay(){
   if(selected.id==="pack30") localStorage.setItem("wp_credits",30); else if(selected.id==="dinner") localStorage.setItem("wp_paid","1"); else localStorage.setItem("wp_paid","1");
@@ -220,7 +321,8 @@ function simulatePay(){
   log.innerHTML='<div class="result"><b>✅ 演示订单 '+id+' 已“支付”（模拟，未扣钱）</b><p>'+selected.name+' · ¥'+selected.price+' · 演示模式 · '+new Date().toLocaleString("zh-CN")+'</p><p class="muted">真实订单将由 Alipay AI Pay 回调写入此处，并校验订单号与金额后才解锁。</p></div>'+log.innerHTML;
   closePay(); refreshFree(); alert("演示支付成功：内容已解锁（本地）。真实支付接通前，不会产生真实扣款。");
 }
-renderWines(); refreshFree();
+renderWines(); refreshFree(); refreshPaidUI();
+watchaProbe().then(async ok=>{ refreshPaidUI(); if(ok) await watchaAccess(true); });
 </script>
 </body>
 </html>
