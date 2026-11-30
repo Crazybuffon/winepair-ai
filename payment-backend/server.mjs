@@ -65,7 +65,17 @@ function loadConfig() {
   cfg.alipayPublicKeyPem = cfg.alipayPublicKey.includes('BEGIN') ? cfg.alipayPublicKey : pemWrap(cfg.alipayPublicKey, 'PUBLIC KEY');
   return cfg;
 }
-const CFG = loadConfig();
+// 支付宝配置改为懒加载：Watcha 代理不依赖支付宝配置；
+// 未配支付宝时只有支付宝路由报错，/api/watcha/* 与 /api/health 仍可用。
+// （Vercel 上未设 ALIPAY_* 环境变量时，旧的顶层 loadConfig() 会让整个函数 500。）
+let _CFG = null; let _CFG_ERR = null;
+function getCfg() {
+  if (_CFG) return _CFG;
+  if (_CFG_ERR) throw _CFG_ERR;
+  try { _CFG = loadConfig(); } catch (e) { _CFG_ERR = e; throw e; }
+  return _CFG;
+}
+const CFG = new Proxy({}, { get(_t, prop) { return getCfg()[prop]; } });
 
 // ---------- 爱猹收（Watcha Pay · 智能收款套件即刻收）代理 ----------
 // 前端是 GitHub Pages 静态站，不能持有服务端 API Key：access / consume
@@ -311,7 +321,14 @@ export async function handleRequest(req, res) {
     const p = url.pathname;
 
     if (req.method === 'GET' && p === '/api/health') {
-      return sendJson(res, 200, { ok: true, env: CFG.env, appId: CFG.appId.slice(0, 4) + '****' + CFG.appId.slice(-4), gateway: CFG.gateway, baseUrl: CFG.baseUrl || null });
+      const w = watchaConfig();
+      const watcha = { configured: watchaConfigured(), env: w.env || null };
+      try {
+        const c = getCfg();
+        return sendJson(res, 200, { ok: true, env: c.env, appId: c.appId.slice(0, 4) + '****' + c.appId.slice(-4), gateway: c.gateway, baseUrl: c.baseUrl || null, alipayConfigured: true, watcha });
+      } catch (e) {
+        return sendJson(res, 200, { ok: true, env: null, alipayConfigured: false, alipayError: String((e && e.message) || e), watcha });
+      }
     }
     if (req.method === 'GET' && p === '/') {
       if (fs.existsSync(FRONTEND)) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return fs.createReadStream(FRONTEND).pipe(res); }
@@ -485,9 +502,13 @@ export async function handleRequest(req, res) {
 }
 
 // 独立运行模式（node server.mjs）：起 HTTP 服务；Vercel 环境下由 api/index.mjs 调用 handleRequest，不起监听。
+// 监听端口不依赖支付宝配置（懒加载后 CFG.port 会抛错），配置信息只在回调里按需读取。
 if (process.env.VERCEL !== '1') {
   const server = http.createServer((req, res) => { handleRequest(req, res).catch(e => { console.error(e); sendJson(res, 500, { ok: false, error: String((e && e.message) || e) }); }); });
-  server.listen(CFG.port, () => {
-    console.log(`WinePair Pay backend listening on :${CFG.port} env=${CFG.env} appId=${CFG.appId.slice(0, 4)}**** gateway=${CFG.gateway}`);
+  const port = parseInt(process.env.PORT || '3000', 10);
+  server.listen(port, () => {
+    let info = '';
+    try { const c = getCfg(); info = ` env=${c.env} appId=${c.appId.slice(0, 4)}**** gateway=${c.gateway}`; } catch (e) { info = ` (alipay 未配置: ${String((e && e.message) || e)})`; }
+    console.log(`WinePair Pay backend listening on :${port}${info}`);
   });
 }
