@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>酒搭子 WinePair AI — AI 葡萄酒配餐与选酒助手 | PAYATHON 2026 · Vibe Pay</title>
+<meta name="description" content="输入一道菜、一场饭局、一瓶酒，AI 给出真正能喝的搭配。免费试 3 次，¥9.9 解锁 WSET 式完整酒评。PAYATHON 2026 Vibe Pay 参赛作品原型。">
+<style>
+:root{--wine:#7a1e2b;--wine2:#9b2c3a;--gold:#c9a227;--cream:#faf6ef;--ink:#231a1a;--muted:#7a6f6a;--line:#e8ddd2;--green:#1e7a4c}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--cream);color:var(--ink)}
+a{color:var(--wine)}header{background:#1e0f12;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+header b{font-size:18px}header b span{color:var(--gold)}
+.badge{font-size:12px;border:1px solid #ffffff55;padding:4px 8px;border-radius:20px}
+.hero{max-width:1080px;margin:0 auto;padding:36px 20px 18px;text-align:center}
+.hero h1{font-size:42px;margin:8px 0;line-height:1.15}.hero h1 em{color:var(--wine);font-style:normal}
+.hero p{color:var(--muted);font-size:17px;max-width:720px;margin:10px auto}
+.pill{display:inline-block;background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:20px;font-size:13px;margin:4px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 4px 18px #00000008}
+.card h2{margin:0 0 6px;font-size:20px}.card h2 small{color:var(--muted);font-weight:400;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero h1{font-size:30px}}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+select,input,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:20px;cursor:pointer;font-size:14px}
+.chip.on{background:var(--wine);color:#fff;border-color:var(--wine)}
+.btn{background:var(--wine);color:#fff;border:0;padding:14px 22px;border-radius:12px;font-size:16px;cursor:pointer;width:100%;font-weight:700}
+.btn.gold{background:var(--gold);color:#231a1a}.btn.ghost{background:#fff;color:var(--wine);border:1px solid var(--wine)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.result{border-left:4px solid var(--wine);background:#fff8f5;padding:14px;border-radius:10px;margin:12px 0}
+.result h3{margin:0 0 4px}.result p{margin:4px 0;color:#444;line-height:1.6}
+.tag{display:inline-block;background:#f3e8d8;color:#6b4a00;padding:2px 8px;border-radius:12px;font-size:12px;margin-right:6px}
+.lock{border:2px dashed var(--gold);background:#fffbe8;padding:16px;border-radius:12px;text-align:center}
+.price{display:flex;gap:10px}.price div{flex:1;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;cursor:pointer}.price div.on{border-color:var(--wine);background:#fff5f5}
+.price b{font-size:22px;color:var(--wine)}
+.winegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:760px){.winegrid{grid-template-columns:1fr 1fr}}
+.wine{border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:#fff}
+.wine:hover{border-color:var(--wine)}.wine b{display:block}.wine small{color:var(--muted)}
+.notice{background:#fff3cd;border:1px solid #ffe08a;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.6}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}
+footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var(--muted);font-size:13px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal.open{display:flex}.modal .box{background:#fff;max-width:520px;width:100%;border-radius:16px;padding:22px;max-height:90vh;overflow:auto}
+.qr{width:180px;height:180px;margin:12px auto;border:2px solid var(--wine);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--wine);font-weight:700;background:#fff}
+.steps{font-size:14px;line-height:1.8;color:#444}
+.kpi{display:flex;gap:12px;text-align:center}.kpi div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}.kpi b{font-size:24px;color:var(--wine);display:block}
+</style>
+</head>
+<body>
+<header><b>🍷 酒搭子 <span>WinePair AI</span></b><span class="badge">PAYATHON 2026 · Vibe Pay 参赛原型</span></header>
+
+<div class="hero">
+  <div><span class="pill">WSET Level 3 品酒师知识库</span><span class="pill">中餐 / 西餐 / 饭局都懂</span><span class="pill">免费试 3 次</span></div>
+  <h1>今晚吃什么，<em>就配什么酒</em></h1>
+  <p>不用背产区、不用猜单宁。输入一道菜、一场饭局或一瓶酒的名字，AI 按酸度、单宁、甜度、酒体和油腻 / 辣 / 鲜的真实逻辑给你搭配，并讲清楚为什么。</p>
+  <div class="kpi">
+    <div><b>14</b>款精选酒</div><div><b>12</b>道菜数据库</div><div><b>¥9.9</b>起解锁完整酒评</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="notice"><b>⚠️ 原型说明（请评委 / 用户先读）：</b>这是 PAYATHON 2026 参赛作品的可运行原型，配餐引擎、酒库、免费额度、付费解锁逻辑均为真实本地运行。支付目前为<strong>演示占位</strong>：点击“支付宝支付”会弹出 Alipay AI Pay（Vibe Pay）接入说明，不会扣真钱、不产生真实订单。真实收款需完成报名账号登录 + Alipay AI Pay 签约后接入，详见本页底部与 <code>PAYMENT-INTEGRATION.md</code>。本原型不做虚假交易、不刷单。</div>
+
+  <!-- 1. 配餐 -->
+  <div class="card">
+    <h2>① AI 配餐 <small>· 免费 3 次 / 天，本地计数</small></h2>
+    <p class="muted">今天剩余免费次数：<b id="freeLeft">3</b> 次 · 已用 <span id="usedCount">0</span> 次</p>
+    <div class="grid">
+      <div>
+        <label>今晚的主菜 / 场合</label>
+        <select id="dish">
+          <option value="hotpot">麻辣火锅（辣、油、麻）</option>
+          <option value="steamed_fish">清蒸鲈鱼（鲜、淡、清）</option>
+          <option value="peking_duck">北京烤鸭（油、甜面酱、咸）</option>
+          <option value="white_chicken">白切鸡 / 海南鸡饭（鲜、姜蓉、淡）</option>
+          <option value="xiaolongbao">小笼包（鲜、油、微甜）</option>
+          <option value="sichuan_fish">水煮鱼 / 川菜（辣、麻、重油）</option>
+          <option value="dimsum">粤式点心（鲜、咸、清淡）</option>
+          <option value="braised_pork">红烧肉（甜、咸、肥）</option>
+          <option value="sushi">寿司 / 刺身（生、鲜、芥末）</option>
+          <option value="steak">牛排（油、咸、焦香）</option>
+          <option value="pasta">番茄意面（酸、咸）</option>
+          <option value="cheese">奶酪拼盘（咸、脂、浓）</option>
+        </select>
+        <label>预算（人民币参考价 / 瓶）</label>
+        <select id="budget"><option value="200">≤ ¥200 入门</option><option value="500" selected>¥200–500 主流</option><option value="1000">¥500–1000 进阶</option><option value="9999">¥1000+ 收藏 / 送礼</option></select>
+        <label>偏好</label>
+        <div class="chips" id="prefChips">
+          <span class="chip on" data-v="any">都行</span><span class="chip" data-v="red">只要红</span><span class="chip" data-v="white">只要白</span><span class="chip" data-v="spark">气泡 / 香槟</span><span class="chip" data-v="sweet">带点甜</span>
+        </div>
+      </div>
+      <div>
+        <label>或者：你手上已经有一瓶酒？（输入酒名 / 产区）</label>
+        <input id="haveWine" placeholder="例如：勃艮第黑皮诺、香槟、雷司令、巴罗洛…">
+        <label>人数 / 场合备注（可选）</label>
+        <textarea id="note" rows="3" placeholder="例如：6 人家宴，有一位不喝红酒；想配火锅但怕辣"></textarea>
+        <div style="height:12px"></div>
+        <button class="btn" onclick="generatePairing()">✨ 生成配餐方案</button>
+        <p class="muted" style="margin-top:8px">逻辑：高酸解腻、单宁配脂肪、微甜压辣、酒体配菜的浓淡。不靠玄学，只讲 WSET 的搭配原则。</p>
+      </div>
+    </div>
+    <div id="pairingOut"></div>
+  </div>
+
+  <!-- 2. 酒标识别 -->
+  <div class="card">
+    <h2>② 酒标识别 <small>· 原型为“示例酒标库 + 手动输入”，非真 OCR</small></h2>
+    <p class="muted">正式版接图片识别（酒标 OCR + 酒款数据库）。原型阶段：点下面任意一款，或在上面输入酒名，即可看到完整品鉴结构。免费版只看“速览”，完整酒评需付费解锁。</p>
+    <div class="winegrid" id="wineGrid"></div>
+    <div id="wineDetail"></div>
+  </div>
+
+  <!-- 3. 付费 -->
+  <div class="card" id="pay">
+    <h2>③ 付费解锁 <small>· Alipay AI Pay · Vibe Pay</small></h2>
+    <div class="price" id="priceBox">
+      <div class="on" data-id="single" data-price="9.9" data-name="单次完整酒评"><b>¥9.9</b><br>单次完整酒评<br><small>WSET 式外观 / 香气 / 口感 / 品质 / 适饮期</small></div>
+      <div data-id="dinner" data-price="19.9" data-name="7 道晚宴配餐方案"><b>¥19.9</b><br>7 道晚宴方案<br><small>前菜到甜点全套 + 购买清单 PDF</small></div>
+      <div data-id="pack30" data-price="29.9" data-name="30 次畅享包"><b>¥29.9</b><br>30 次畅享包<br><small>30 次完整酒评 / 配餐，不限天数</small></div>
+    </div>
+    <div style="height:14px"></div>
+    <button class="btn gold" onclick="openPay()">💙 用支付宝支付 <span id="payAmt">¥9.9</span></button>
+    <p class="muted">定价理由：¥9.9 是一杯咖啡的钱，决策成本低；¥19.9 / ¥29.9 是把一次性的好奇变成一顿饭 / 一个月的工具。评委可在演示模式下模拟支付，查看解锁后的完整内容。</p>
+    <div id="orderLog"></div>
+  </div>
+
+  <!-- 4. 凭什么信 -->
+  <div class="card">
+    <h2>为什么是这款产品？</h2>
+    <p style="line-height:1.8">作者司徒辰阳：WSET Level 3（2018），WSET Diploma 在读；曾在巴黎 Apogé 酒吧、Prestivo 任 Wine Director，做过葡萄酒进口、选品、定价与需求预测；也做过 NetSuite / Salesforce / PowerBI 系统与供应链。葡萄酒是他的真专业，不是 AI 现编的。<br><br>
+    痛点是真实的：中国人请客、家宴、送礼时最常问的不是“这酒多少分”，而是“这瓶酒配今晚这桌菜行不行”。市面上的酒评 App 讲产区、讲分数，不讲“今晚这桌菜”。酒搭子只解决这一个问题，并用 ¥9.9 的小额付费验证它值不值。</p>
+    <p class="muted">价格均为人民币参考价，酒款信息来自公开产区知识与作者经验，非实时电商价。饮酒请适量，未成年人请勿饮酒。</p>
+  </div>
+
+  <div class="card">
+    <h2>提交与接入状态（诚实版）</h2>
+    <ul class="steps">
+      <li>✅ 原型已完成：配餐引擎、14 款酒库、12 道菜逻辑、免费额度、付费产品、订单记录（本地）</li>
+      <li>⚠️ 支付未接通真实 Alipay：需作者用支付宝登录报名 + 在 Alipay AI Pay 签约 Vibe Pay 后，按 <code>PAYMENT-INTEGRATION.md</code> 接入</li>
+      <li>⚠️ 报名未完成：报名截止 <b>2026-12-01 23:59:59</b>，需作者本人支付宝登录报名，本代理不能代登录 / 代提交</li>
+      <li>⚠️ 新加坡身份 / 实名 / ICP 备案资格尚未在官方细则中核实：细则页（render.alipay.com）本次抓取失败，见 <code>RULES-NOTES.md</code>，需作者登录后在报名页核对</li>
+      <li>作品提交截止：<b>2026-12-09 23:59:59</b>，需提交本原型链接 + 演示视频 + 接入说明</li>
+    </ul>
+  </div>
+</div>
+
+<footer>酒搭子 WinePair AI · PAYATHON 2026 Vibe Pay 参赛原型 · 作者：司徒辰阳（新加坡）· 原型不产生真实交易</footer>
+
+<!-- 支付弹窗 -->
+<div class="modal" id="payModal"><div class="box">
+  <h2 style="margin-top:0">支付宝支付 · <span id="modalProduct">单次完整酒评</span></h2>
+  <p>金额：<b id="modalAmt" style="color:var(--wine);font-size:22px">¥9.9</b>（人民币）</p>
+  <div class="qr">Alipay AI Pay<br>Vibe Pay<br>收款码占位<br><small style="font-weight:400">真实签约后<br>替换为真实收款码 / JSAPI</small></div>
+  <div class="notice"><b>当前状态：演示模式，未接通真实支付。</b><br>真实接入路径：Alipay AI Pay → Vibe Pay（AI 应用收款）→ 智能收银台 / 电脑网站支付，个人账号可申请（以登录后签约页为准），费率以签约页为准（公开资料为 0.6%–1% + 即刻收 0.4%，按量付费个人开发者 2026-12-31 前 0 费率——均为第三方整理，需以签约页为准）。<br>网站域名需 ICP 备案，备案主体与签约账号主体一致——这是新加坡参赛的最大不确定项，需报名时核对。</div>
+  <div style="height:12px"></div>
+  <button class="btn" onclick="simulatePay()">▶ 模拟支付成功（演示，不扣钱）</button>
+  <div style="height:8px"></div>
+  <button class="btn ghost" onclick="closePay()">取消</button>
+  <p class="muted">模拟支付仅在本地解锁内容、记一条演示订单，不会向支付宝发任何请求，不构成真实交易。</p>
+</div></div>
+
+<script>
+const WINES=[
+{n:"香槟 Champagne",t:"起泡 · 白",price:"¥350–800",body:"轻–中",acid:"高",tannin:"低",sweet:"干",note:"青苹果、柠檬、烤面包、杏仁",pair:"几乎百搭：炸物、点心、寿司、白切鸡",full:"外观：浅金黄，气泡细密持久。香气：青苹果、柠檬皮、酵母烤面包。口感：高酸、清爽、慕斯细腻，余味干净。品质：好年份香槟复杂度更高。适饮期：无年份 3–5 年，有年份 8–15 年。"},
+{n:"夏布利 Chablis",t:"干白",price:"¥180–450",body:"轻–中",acid:"高",tannin:"低",sweet:"干",note:"柠檬、青苹果、牡蛎壳、矿物感",pair:"清蒸鱼、生蚝、寿司、粤式点心",full:"外观：浅柠檬黄。香气：柑橘、青苹果、淡淡矿物与海水气息。口感：高酸、酒体轻、矿物感突出。品质：村庄级清爽，一级园更集中。适饮期：2–5 年。"},
+{n:"摩泽尔雷司令 Riesling",t:"干白 / 微甜",price:"¥150–400",body:"轻",acid:"高",tannin:"低",sweet:"干–微甜",note:"青柠、白桃、蜂蜜、汽油（陈年）",pair:"麻辣火锅、水煮鱼、川菜、泰餐",full:"外观：浅黄带绿。香气：柑橘、白花、蜜桃。口感：高酸平衡残糖，轻盈解辣。品质：Kabinett 清爽，Spatlese 更圆润。适饮期：3–10 年。"},
+{n:"新西兰长相思 Sauvignon Blanc",t:"干白",price:"¥120–280",body:"轻",acid:"高",tannin:"低",sweet:"干",note:"百香果、青草、柚子",pair:"沙拉、清蒸鱼、点心、凉菜",full:"外观：浅黄。香气：热带水果、青草、接骨木花。口感：高酸、清新、草本。适饮期：1–3 年，宜年轻饮用。"},
+{n:"勃艮第霞多丽 Chardonnay",t:"干白",price:"¥280–900",body:"中–重",acid:"中–高",tannin:"低",sweet:"干",note:"柠檬、黄油、榛子、香草（过桶）",pair:"烤鸭、奶油意面、白切鸡、龙虾",full:"外观：金黄。香气：柑橘、黄油、烤榛子。口感：圆润、酒体中等偏重，橡木带来奶油感。适饮期：3–8 年。"},
+{n:"勃艮第黑皮诺 Pinot Noir",t:"干红",price:"¥300–1200",body:"轻–中",acid:"高",tannin:"低–中",sweet:"干",note:"红樱桃、草莓、蘑菇、森林地表",pair:"烤鸭、白切鸡、蘑菇意面、三文鱼",full:"外观：浅宝石红。香气：红果、玫瑰、菌菇。口感：单宁细腻、高酸、优雅。品质：村庄级易饮，一级园更复杂。适饮期：5–12 年。"},
+{n:"波尔多左岸 Bordeaux",t:"干红",price:"¥200–1500",body:"中–重",acid:"中",tannin:"高",sweet:"干",note:"黑醋栗、雪松、铅笔芯、烟草",pair:"牛排、红烧肉、烤羊排、硬奶酪",full:"外观：深宝石红。香气：黑果、雪松、烟草。口感：单宁有力、结构好。适饮期：8–20 年。"},
+{n:"巴罗洛 Barolo",t:"干红",price:"¥400–1200",body:"重",acid:"高",tannin:"高",sweet:"干",note:"玫瑰、樱桃、焦油、松露",pair:"松露意面、红烧肉、烤肉、陈年奶酪",full:"外观：石榴红。香气：玫瑰、干樱桃、焦油。口感：高单宁、高酸、极具陈年潜力。适饮期：10–25 年。"},
+{n:"里奥哈 Rioja",t:"干红",price:"¥150–500",body:"中",acid:"中",tannin:"中",sweet:"干",note:"红樱桃、香草、椰子、皮革",pair:"烤肉、火腿、意面、奶酪",full:"外观：宝石红。香气：红果、香草、橡木。口感：圆润、单宁柔和。适饮期：5–15 年。"},
+{n:"北罗纳西拉 Syrah",t:"干红",price:"¥250–700",body:"中–重",acid:"中",tannin:"中–高",sweet:"干",note:"黑莓、黑胡椒、紫罗兰、烟熏",pair:"烤羊、牛排、川菜烤肉、烧烤",full:"外观：深紫红。香气：黑果、胡椒、烟熏。口感：浓郁、辛香。适饮期：5–12 年。"},
+{n:"普洛赛克 Prosecco",t:"起泡 · 白",price:"¥100–220",body:"轻",acid:"中–高",tannin:"低",sweet:"干–微甜",note:"青苹果、梨、白花",pair:"开胃、点心、炸物、轻食",full:"外观：浅黄，气泡活泼。香气：梨、青苹果。口感：清爽易饮。适饮期：1–2 年。"},
+{n:"阿斯蒂莫斯卡托 Moscato d'Asti",t:"微甜起泡",price:"¥100–200",body:"轻",acid:"中",tannin:"低",sweet:"甜",note:"荔枝、葡萄、橙花",pair:"甜点、水果、微辣川菜、下午茶",full:"外观：浅金。香气：葡萄、荔枝、花香。口感：低酒精度、微甜、气泡轻柔。适饮期：1–2 年。"},
+{n:"阿尔萨斯琼瑶浆 Gewurztraminer",t:"干白 / 微甜",price:"¥180–450",body:"中–重",acid:"中",tannin:"低",sweet:"干–微甜",note:"荔枝、玫瑰、姜、香料",pair:"麻辣火锅、川菜、东南亚菜、烤鸭",full:"外观：金黄。香气：荔枝、玫瑰、姜。口感：香料感强、酒体饱满。适饮期：2–6 年。"},
+{n:"灰皮诺 Pinot Grigio",t:"干白",price:"¥120–260",body:"轻",acid:"中–高",tannin:"低",sweet:"干",note:"柠檬、梨、白花",pair:"清蒸鱼、沙拉、点心、凉菜",full:"外观：浅黄。香气：柑橘、梨。口感：清爽、中等酸度。适饮期：1–3 年。"}
+];
+const DISHES={hotpot:{name:"麻辣火锅",rec:["摩泽尔雷士令","阿尔萨斯琼瑶浆","阿斯蒂莫斯卡托"],why:"辣 + 麻 + 油：高酸解腻，微甜压辣，低单宁不加重苦涩。红酒单宁遇辣会更苦涩，所以首选芳香型白 / 微甜起泡。"},steamed_fish:{name:"清蒸鲈鱼",rec:["夏布利","新西兰长相思","灰皮诺"],why:"清淡鲜：要高酸、轻酒体、不抢味的白葡萄酒，矿物感和柑橘香能提鲜。"},peking_duck:{name:"北京烤鸭",rec:["勃艮第黑皮诺","勃艮第霞多丽","里奥哈"],why:"油 + 甜面酱：黑皮诺高酸解腻、单宁细腻；过桶霞多丽的圆润也能接住鸭皮的油脂。"},white_chicken:{name:"白切鸡",rec:["夏布利","香槟","勃艮第黑皮诺"],why:"鲜 + 姜蓉：清爽高酸的白、细腻气泡的香槟，或轻盈的黑皮诺都不会压过鸡肉的鲜。"},xiaolongbao:{name:"小笼包",rec:["香槟","摩泽尔雷司令","普洛赛克"],why:"鲜 + 油 + 微甜：气泡能清口，高酸雷司令能解腻，微甜能呼应汤汁的鲜甜。"},sichuan_fish:{name:"水煮鱼 / 川菜",rec:["摩泽尔雷司令","阿尔萨斯琼瑶浆","阿斯蒂莫斯卡托"],why:"重辣重油：同火锅逻辑，微甜 + 高酸 + 低单宁是唯一安全的路。"},dimsum:{name:"粤式点心",rec:["香槟","夏布利","普洛赛克"],why:"鲜咸清淡：气泡和清爽白葡萄酒能清口，不抢点心的细腻味道。"},braised_pork:{name:"红烧肉",rec:["波尔多左岸","巴罗洛","北罗纳西拉"],why:"甜咸肥：需要单宁和酒体来扛脂肪，甜味要靠成熟果味去平衡，不能用轻酒体白葡萄酒。"},sushi:{name:"寿司 / 刺身",rec:["夏布利","香槟","新西兰长相思"],why:"生鲜 + 芥末：高酸、矿物感的白葡萄酒最搭，红酒单宁遇生鱼会有金属味。"},steak:{name:"牛排",rec:["波尔多左岸","北罗纳西拉","巴罗洛"],why:"经典搭配：单宁软化脂肪、脂肪软化单宁，焦香配黑果和烟熏味。"},pasta:{name:"番茄意面",rec:["里奥哈","勃艮第黑皮诺","北罗纳西拉"],why:"酸 + 咸：中等酒体红葡萄酒的果味能接住番茄的酸，高酸红酒不会被比下去。"},cheese:{name:"奶酪拼盘",rec:["波尔多左岸","巴罗洛","香槟"],why:"咸脂浓：硬奶酪配单宁红酒，软奶酪和蓝纹可试香槟的高酸清口，或甜酒（原型未收录甜酒）。"}};
+let pref="any";
+document.querySelectorAll("#prefChips .chip").forEach(c=>c.onclick=()=>{document.querySelectorAll("#prefChips .chip").forEach(x=>x.classList.remove("on"));c.classList.add("on");pref=c.dataset.v});
+function freeLeft(){return Math.max(0,3-(parseInt(localStorage.getItem("wp_used")||"0")))}
+function refreshFree(){document.getElementById("freeLeft").textContent=freeLeft();document.getElementById("usedCount").textContent=localStorage.getItem("wp_used")||"0"}
+function unlocked(){return localStorage.getItem("wp_paid")==="1"||parseInt(localStorage.getItem("wp_credits")||"0")>0}
+function findWine(name){return WINES.find(w=>w.n.includes(name.replace("摩泽尔雷士令","摩泽尔雷司令")))||WINES.find(w=>name.includes(w.n.slice(0,2)))}
+function generatePairing(){
+  const d=document.getElementById("dish").value, b=parseInt(document.getElementById("budget").value);
+  const have=document.getElementById("haveWine").value.trim();
+  if(freeLeft()<=0 && !unlocked()){document.getElementById("pairingOut").innerHTML='<div class="lock"><b>免费次数已用完</b><p>今天 3 次免费已用完。¥9.9 解锁单次完整方案，或 ¥29.9 买 30 次包。</p><button class="btn gold" onclick="openPay()">去解锁</button></div>';return}
+  if(!unlocked()) localStorage.setItem("wp_used",(parseInt(localStorage.getItem("wp_used")||"0")+1));
+  refreshFree();
+  const info=DISHES[d]; let list=info.rec.map(findWine).filter(Boolean);
+  if(pref==="red") list=list.filter(w=>w.t.includes("红")); if(pref==="white") list=list.filter(w=>w.t.includes("白")); if(pref==="spark") list=list.filter(w=>w.t.includes("起泡")); if(pref==="sweet") list=list.filter(w=>w.sweet.includes("甜")||w.sweet.includes("微甜"));
+  if(!list.length) list=info.rec.map(findWine).filter(Boolean);
+  list=list.filter(w=>{const p=parseInt(w.price.match(/\d+/)[0]); return p<=b||b===9999});
+  if(!list.length) list=info.rec.map(findWine).filter(Boolean).slice(0,2);
+  let html='<h3>🍽️ '+info.name+' — 推荐搭配</h3><p class="muted">'+info.why+'</p>';
+  list.slice(0,3).forEach((w,i)=>{html+='<div class="result"><h3>'+(i+1)+' · '+w.n+' <span class="tag">'+w.t+'</span><span class="tag">'+w.price+'</span></h3><p><b>速览：</b>'+w.note+'。酸度'+w.acid+' · 单宁'+w.tannin+' · 酒体'+w.body+'。</p><p><b>配这道菜：</b>'+w.pair+'。</p>'+(unlocked()?'<p><b>完整酒评：</b>'+w.full+'</p>':'<p class="muted">🔒 完整 WSET 式酒评、适饮期与陈年建议需付费解锁（¥9.9 / 次）。</p>')+'</div>'});
+  if(have) html+='<p class="muted">你手上的酒“'+have+'”：原型按酒名关键词匹配，如未精确命中，建议从上方酒库点选最接近的一款查看。正式版将接酒标识别与酒款数据库。</p>';
+  document.getElementById("pairingOut").innerHTML=html;
+}
+function renderWines(){
+  document.getElementById("wineGrid").innerHTML=WINES.map((w,i)=>'<div class="wine" onclick="showWine('+i+')"><b>'+w.n+'</b><small>'+w.t+' · '+w.price+'</small><br><small>'+w.note+'</small></div>').join("");
+}
+function showWine(i){
+  const w=WINES[i];
+  document.getElementById("wineDetail").innerHTML='<div class="result"><h3>'+w.n+' <span class="tag">'+w.t+'</span><span class="tag">'+w.price+'</span></h3><p><b>速览：</b>'+w.note+'</p><p><b>常配：</b>'+w.pair+'</p>'+(unlocked()?'<p><b>完整酒评：</b>'+w.full+'</p><p style="color:var(--green)"><b>✅ 已解锁</b>（演示订单）</p>':'<div class="lock"><b>🔒 完整酒评未解锁</b><p>外观 / 香气 / 口感 / 品质 / 适饮期，¥9.9 解锁这一款，或 ¥29.9 解锁 30 次。</p><button class="btn gold" onclick="openPay()">¥9.9 解锁</button></div>')+'</div>';
+  document.getElementById("wineDetail").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+let selected={id:"single",price:"9.9",name:"单次完整酒评"};
+document.querySelectorAll("#priceBox div").forEach(d=>d.onclick=()=>{document.querySelectorAll("#priceBox div").forEach(x=>x.classList.remove("on"));d.classList.add("on");selected={id:d.dataset.id,price:d.dataset.price,name:d.dataset.name};document.getElementById("payAmt").textContent="¥"+selected.price});
+function openPay(){document.getElementById("modalProduct").textContent=selected.name;document.getElementById("modalAmt").textContent="¥"+selected.price;document.getElementById("payModal").classList.add("open")}
+function closePay(){document.getElementById("payModal").classList.remove("open")}
+function simulatePay(){
+  if(selected.id==="pack30") localStorage.setItem("wp_credits",30); else if(selected.id==="dinner") localStorage.setItem("wp_paid","1"); else localStorage.setItem("wp_paid","1");
+  const log=document.getElementById("orderLog");
+  const id="DEMO-"+Date.now().toString().slice(-6);
+  log.innerHTML='<div class="result"><b>✅ 演示订单 '+id+' 已“支付”（模拟，未扣钱）</b><p>'+selected.name+' · ¥'+selected.price+' · 演示模式 · '+new Date().toLocaleString("zh-CN")+'</p><p class="muted">真实订单将由 Alipay AI Pay 回调写入此处，并校验订单号与金额后才解锁。</p></div>'+log.innerHTML;
+  closePay(); refreshFree(); alert("演示支付成功：内容已解锁（本地）。真实支付接通前，不会产生真实扣款。");
+}
+renderWines(); refreshFree();
+</script>
+</body>
+</html>
