@@ -119,11 +119,11 @@ footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var
     <div class="price" id="priceBox">
       <div class="on" data-id="single" data-price="9.9" data-name="单次完整酒评"><b>¥9.9</b><br>单次完整酒评<br><small>WSET 式外观 / 香气 / 口感 / 品质 / 适饮期</small></div>
       <div data-id="dinner" data-price="19.9" data-name="7 道晚宴配餐方案"><b>¥19.9</b><br>7 道晚宴方案<br><small>前菜到甜点全套 + 购买清单 PDF</small></div>
-      <div data-id="pack30" data-price="29.9" data-name="30 次畅享包"><b>¥29.9</b><br>30 次畅享包<br><small>30 次完整酒评 / 配餐，不限天数</small></div>
+      <div data-id="pack30" data-price="49.9" data-name="30 次畅享包"><b>¥49.9</b><br>30 次畅享包<br><small>30 次完整酒评 / 配餐，不限天数</small></div>
     </div>
     <div style="height:14px"></div>
     <button class="btn gold" onclick="openPay()">💙 用支付宝支付 <span id="payAmt">¥9.9</span></button>
-    <p class="muted">定价理由：¥9.9 是一杯咖啡的钱，决策成本低；¥19.9 / ¥29.9 是把一次性的好奇变成一顿饭 / 一个月的工具。评委可在演示模式下模拟支付，查看解锁后的完整内容。</p>
+    <p class="muted">定价理由：¥9.9 是一杯咖啡的钱，决策成本低；¥19.9 / ¥49.9 是把一次性的好奇变成一顿饭 / 一个月的工具。评委可在演示模式下模拟支付，查看解锁后的完整内容。</p>
     <div id="orderLog"></div>
   </div>
 
@@ -165,7 +165,7 @@ footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var
 
 <script>
 // ---------- 爱猹收（Watcha Pay · 智能收款套件即刻收）接入 ----------
-// 方案：一个额度权益「品鉴次数包」（quota / count），三档 1 次 ¥9.9 / 7 次 ¥19.9 / 30 次 ¥29.9。
+// 方案：一个额度权益「品鉴次数包」（quota / count），三档 1 次 ¥9.9 / 7 次 ¥19.9 / 30 次 ¥49.9。
 // 前端不持有任何密钥：access / consume 经后端代理（/api/watcha/*）转发到 pay.watcha.cn。
 // 代理未部署或未配置时自动退回演示模式，不影响原型使用。
 // user_id：本产品无登录系统，用本机 localStorage 持久化的匿名 UUID（wp_uid）作稳定主键，
@@ -251,10 +251,10 @@ async function generatePairing(){
       const c=await watchaConsume(1);
       if(!c||c.status!==200){ out.innerHTML='<div class="lock"><b>扣费失败，未生成方案</b><p>本次未扣减额度（'+(c&&c.data&&c.data.error?String(c.data.error.message||c.data.error.code||c.data.error):'网络异常')+'）。请重试。</p></div>'; return; }
     } else {
-      out.innerHTML='<div class="lock"><b>免费次数已用完</b><p>今天 3 次免费已用完，已购额度为 '+rem+' 次。¥9.9 买 1 次，¥19.9 买 7 次，¥29.9 买 30 次。</p><button class="btn gold" onclick="openPay()">去购买</button></div>'; return;
+      out.innerHTML='<div class="lock"><b>免费次数已用完</b><p>今天 3 次免费已用完，已购额度为 '+rem+' 次。¥9.9 买 1 次，¥19.9 买 7 次，¥49.9 买 30 次。</p><button class="btn gold" onclick="openPay()">去购买</button></div>'; return;
     }
   } else {
-    out.innerHTML='<div class="lock"><b>免费次数已用完</b><p>今天 3 次免费已用完。¥9.9 解锁单次完整方案，或 ¥29.9 买 30 次包。</p><button class="btn gold" onclick="openPay()">去解锁</button></div>'; return;
+    out.innerHTML='<div class="lock"><b>免费次数已用完</b><p>今天 3 次免费已用完。¥9.9 解锁单次完整方案，或 ¥49.9 买 30 次包。</p><button class="btn gold" onclick="openPay()">去解锁</button></div>'; return;
   }
   refreshFree(); refreshPaidUI();
   const info=DISHES[d]; let list=info.rec.map(findWine).filter(Boolean);
@@ -272,7 +272,7 @@ function renderWines(){
 }
 function showWine(i){
   const w=WINES[i];
-  document.getElementById("wineDetail").innerHTML='<div class="result"><h3>'+w.n+' <span class="tag">'+w.t+'</span><span class="tag">'+w.price+'</span></h3><p><b>速览：</b>'+w.note+'</p><p><b>常配：</b>'+w.pair+'</p>'+(unlocked()?'<p><b>完整酒评：</b>'+w.full+'</p><p style="color:var(--green)"><b>✅ 已解锁</b>（演示订单）</p>':'<div class="lock"><b>🔒 完整酒评未解锁</b><p>外观 / 香气 / 口感 / 品质 / 适饮期，¥9.9 解锁这一款，或 ¥29.9 解锁 30 次。</p><button class="btn gold" onclick="openPay()">¥9.9 解锁</button></div>')+'</div>';
+  document.getElementById("wineDetail").innerHTML='<div class="result"><h3>'+w.n+' <span class="tag">'+w.t+'</span><span class="tag">'+w.price+'</span></h3><p><b>速览：</b>'+w.note+'</p><p><b>常配：</b>'+w.pair+'</p>'+(unlocked()?'<p><b>完整酒评：</b>'+w.full+'</p><p style="color:var(--green)"><b>✅ 已解锁</b>（演示订单）</p>':'<div class="lock"><b>🔒 完整酒评未解锁</b><p>外观 / 香气 / 口感 / 品质 / 适饮期，¥9.9 解锁这一款，或 ¥49.9 解锁 30 次。</p><button class="btn gold" onclick="openPay()">¥9.9 解锁</button></div>')+'</div>';
   document.getElementById("wineDetail").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 let selected={id:"single",price:"9.9",name:"单次完整酒评"};
